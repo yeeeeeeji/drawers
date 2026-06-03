@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Memory Drawer</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --drawer-gradient:
+          linear-gradient(90deg, rgba(153, 153, 153, 1) 0%, rgba(125, 114, 102, 1) 23%, rgba(125, 114, 102, 1) 77%, rgba(163, 150, 135, 1) 100%);
+        --edge-dark: rgba(47, 44, 42, 0.34);
+        --edge-light: rgba(32, 28, 26, 0.18);
+        --handle-shadow: rgba(39, 36, 34, 0.32);
+        --page-bg: #f2f0ea;
+        --visitor-bg: #bdb39b;
+        --player-bg: #bfbfbf;
+        --title-surface-bg: #bdb39b;
+        --global-label-size: 13px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        font-family:
+          "ABCDailyScotchMonoEdu", "Courier New", ui-monospace, monospace;
+        background: #999999;
+      }
+
+      button {
+        font: inherit;
+      }
+
+      .stage {
+        width: 100vw;
+        height: 100vh;
+        padding: 0;
+        display: grid;
+        place-items: stretch;
+        background: #999999;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .drawer-grid {
+        width: 100%;
+        height: 100%;
+        display: grid;
+        position: relative;
+        gap: 0;
+        background: rgba(255, 255, 255, 0.18);
+        box-shadow:
+          0 34px 82px rgba(51, 43, 38, 0.3),
+          0 12px 26px rgba(44, 38, 34, 0.22);
+        transition: grid-template-columns 360ms ease, grid-template-rows 360ms ease;
+      }
+
+      .drawer-grid::before {
+        content: "";
+        position: absolute;
+        inset: -1px;
+        pointer-events: none;
+        box-shadow:
+          inset 0 -34px 42px rgba(35, 29, 26, 0.18),
+          inset -34px 0 46px rgba(33, 28, 25, 0.18);
+        z-index: 4;
+      }
+
+      .drawer {
+        appearance: none;
+        padding: 0;
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+        background: #808183;
+        background: var(--drawer-gradient);
+        border: 1px solid rgba(0, 0, 0, 0.58);
+        box-shadow:
+          inset 1px 0 2px rgba(18, 16, 15, 0.16),
+          inset -2px -1px 0 rgba(20, 18, 17, 0.34),
+          inset -14px 0 18px rgba(35, 30, 27, 0.14),
+          inset 0 -20px 30px rgba(29, 25, 23, 0.24),
+          10px 11px 22px rgba(25, 22, 20, 0.34);
+        overflow: hidden;
+        isolation: isolate;
+        cursor: pointer;
+        transition:
+          opacity 180ms ease,
+          filter 160ms ease,
+          box-shadow 160ms ease;
+        contain: layout paint style;
+      }
+
+      .drawer:hover,
+      .drawer:focus-visible {
+        z-index: 5;
+        outline: none;
+        filter: saturate(1.02);
+        box-shadow:
+          inset 1px 0 2px rgba(18, 16, 15, 0.16),
+          inset -2px -1px 0 rgba(18, 16, 15, 0.38),
+          inset -16px 0 20px rgba(32, 27, 25, 0.18),
+          inset 0 -24px 34px rgba(28, 24, 22, 0.28),
+          15px 17px 30px rgba(24, 21, 19, 0.38);
+      }
+
+      .drawer:active {
+        filter: brightness(0.96) saturate(1.02);
+      }
+
+      .drawer::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(180deg, transparent 0%, transparent 58%, rgba(24, 21, 19, 0.18) 100%),
+          linear-gradient(90deg, rgba(26, 23, 21, 0.08), transparent 24%, transparent 68%, rgba(20, 18, 17, 0.2));
+        mix-blend-mode: multiply;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      .drawer::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        box-shadow:
+          inset 0 0 0 1px rgba(0, 0, 0, 0.08),
+          inset -8px 0 12px rgba(25, 22, 20, 0.16),
+          inset 0 -7px 12px rgba(20, 18, 17, 0.14);
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .handle {
+        width: 20px;
+        aspect-ratio: 1;
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        translate: -50% -50%;
+        border-radius: 50%;
+        background: #808183;
+        background: var(--drawer-gradient);
+        border: 1px solid rgba(0, 0, 0, 0.68);
+        box-shadow:
+          inset -3px -3px 5px rgba(22, 19, 18, 0.48),
+          inset 2px 2px 4px rgba(24, 21, 19, 0.18),
+          2px 3px 6px rgba(18, 16, 15, 0.52),
+          4px 7px 12px rgba(16, 14, 13, 0.38);
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      @media (hover: none) {
+        .drawer:hover,
+        .drawer:focus-visible {
+          filter: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" aria-label="클릭하면 늘어나는 서랍 화면">
+      <div class="drawer-grid" id="drawerGrid"></div>
+    </main>
+
+    <script>
+      const grid = document.querySelector("#drawerGrid");
+      let splitCount = 0;
+      const resetClick = 7;
+
+      function getLayout() {
+        let columns = 1;
+        let rows = 1;
+
+        for (let i = 0; i < splitCount; i += 1) {
+          if (i % 2 === 0) {
+            columns *= 2;
+          } else {
+            rows *= 2;
+          }
+        }
+
+        return { columns, rows, total: columns * rows };
+      }
+
+      function renderDrawers() {
+        const { columns, rows, total } = getLayout();
+        grid.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+        grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+        grid.innerHTML = "";
+
+        const fragment = document.createDocumentFragment();
+        for (let i = 1; i <= total; i += 1) {
+          const drawer = document.createElement("button");
+          drawer.className = "drawer";
+          drawer.type = "button";
+          drawer.ariaLabel = `서랍 ${i}, 클릭하면 서랍이 두 배로 늘어납니다`;
+          drawer.innerHTML = '<span class="handle" aria-hidden="true"></span>';
+          drawer.addEventListener("click", multiplyDrawers);
+          fragment.append(drawer);
+        }
+
+        grid.append(fragment);
+      }
+
+      function multiplyDrawers() {
+        splitCount = (splitCount + 1) % resetClick;
+        renderDrawers();
+      }
+
+      renderDrawers();
+    </script>
+  </body>
+</html>
